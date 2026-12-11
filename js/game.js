@@ -24,14 +24,16 @@
         // Physique du saut du personnage
         PLAYER_WIDTH: 24,
         PLAYER_HEIGHT: 24,
-        JUMP_FORCE: -440,            // Impulsion verticale (pixels/sec)
-        GRAVITY: 1350,               // Gravité (pixels/sec²)
+        JUMP_FORCE: -500,            // Impulsion verticale (pixels/sec)
+        GRAVITY: 1150,               // Gravité (pixels/sec²)
+        JUMP_EXTRA_TIME_PER_SEC: 3, // Secondes de sprint avancées en plus par seconde en l'air
 
         // Gestion des obstacles ("Bugs")
-        BUG_WIDTH: 24,
-        BUG_HEIGHT: 24,
-        BUG_SPAWN_MIN: 3.5,          // Délai min entre deux bugs (secondes)
-        BUG_SPAWN_MAX: 6.5           // Délai max entre deux bugs (secondes)
+        BUG_WIDTH: 18,
+        BUG_HEIGHT: 18,
+        BUG_SPAWN_MIN: 5.5,          // Délai min entre deux bugs (secondes)
+        BUG_SPAWN_MAX: 8.5,          // Délai max entre deux bugs (secondes)
+        BUG_LOOKAHEAD_SEC: 6.5       // Anticipation temporelle devant le joueur (secondes)
     };
 
     // =========================================================================
@@ -171,16 +173,30 @@
     }
 
     /**
-     * Fait apparaître un bug un peu plus loin sur la ligne temporelle du sprint.
+     * Fait apparaître un bug plus loin sur la ligne temporelle du sprint,
+     * calé sur la hauteur estimée de la courbe lors du passage du joueur.
      */
     function spawnBug() {
-        // Le bug apparaît ~4.5 secondes devant la position temporelle actuelle du joueur
-        const targetTime = elapsedTime + 4.5;
-        if (targetTime >= CONFIG.SPRINT_DURATION - 1.5) return;
+        const targetTime = elapsedTime + CONFIG.BUG_LOOKAHEAD_SEC;
+        if (targetTime >= CONFIG.SPRINT_DURATION - 2) return;
+
+        // Évite d'empiler un bug trop proche d'un bug existant
+        const hasNearbyBug = bugs.some(function (b) {
+            return !b.resolved && Math.abs(b.time - targetTime) < 3.0;
+        });
+        if (hasNearbyBug) return;
+
+        const naturalBurnRate = CONFIG.INITIAL_POINTS / CONFIG.SPRINT_DURATION;
+        const expectedPointsAtBug = Math.max(
+            0,
+            remainingPoints - naturalBurnRate * (targetTime - elapsedTime)
+        );
 
         bugs.push({
             time: targetTime,
-            resolved: false
+            targetPoints: expectedPointsAtBug,
+            resolved: false,
+            cleared: false
         });
     }
 
@@ -242,11 +258,17 @@
      * Met à jour l'état du jeu à chaque frame.
      */
     function update(dt) {
-        elapsedTime += dt;
+        const isAirborne = jumpOffsetY < 0 || jumpVelocityY !== 0;
+
+        // Avance horizontale accélérée pendant un saut pour franchir l'obstacle
+        const timeStep = isAirborne
+            ? dt * (1 + CONFIG.JUMP_EXTRA_TIME_PER_SEC)
+            : dt;
+        elapsedTime += timeStep;
 
         // 1. Diminution naturelle des points au fil du temps (vélocité de base)
         const naturalBurnRate = CONFIG.INITIAL_POINTS / CONFIG.SPRINT_DURATION;
-        remainingPoints = Math.max(0, remainingPoints - naturalBurnRate * dt);
+        remainingPoints = Math.max(0, remainingPoints - naturalBurnRate * timeStep);
 
         historyPoints.push({
             time: elapsedTime,
@@ -254,7 +276,7 @@
         });
 
         // 2. Mise à jour de la physique du saut
-        if (jumpOffsetY < 0 || jumpVelocityY !== 0) {
+        if (isAirborne) {
             jumpOffsetY += jumpVelocityY * dt;
             jumpVelocityY += CONFIG.GRAVITY * dt;
 
@@ -270,25 +292,32 @@
             scheduleNextBug();
         }
 
-        // 4. Détection de collision AABB entre le joueur et les bugs actifs
+        // 4. Détection de collision entre le joueur et les bugs actifs
         const playerX = timeToX(elapsedTime) - CONFIG.PLAYER_WIDTH / 2;
         const playerY = pointsToY(remainingPoints) - CONFIG.PLAYER_HEIGHT + jumpOffsetY;
 
         for (let i = 0; i < bugs.length; i++) {
             const bug = bugs[i];
-            if (bug.resolved) continue;
+            if (bug.resolved || bug.cleared) continue;
 
-            // Le bug est posé sur la courbe réelle à sa coordonnée temporelle
             const bugX = timeToX(bug.time) - CONFIG.BUG_WIDTH / 2;
-            const bugY = pointsToY(remainingPoints) - CONFIG.BUG_HEIGHT;
+            const bugY = pointsToY(bug.targetPoints) - CONFIG.BUG_HEIGHT;
 
-            const isColliding =
-                playerX < bugX + CONFIG.BUG_WIDTH &&
-                playerX + CONFIG.PLAYER_WIDTH > bugX &&
-                playerY < bugY + CONFIG.BUG_HEIGHT &&
-                playerY + CONFIG.PLAYER_HEIGHT > bugY;
+            // Le joueur a passé l'obstacle sans toucher
+            if (playerX > bugX + CONFIG.BUG_WIDTH) {
+                bug.cleared = true;
+                continue;
+            }
 
-            if (isColliding) {
+            const overlapsX =
+                playerX + CONFIG.PLAYER_WIDTH > bugX + 2 &&
+                playerX < bugX + CONFIG.BUG_WIDTH - 2;
+
+            const overlapsY =
+                playerY + CONFIG.PLAYER_HEIGHT > bugY + 4 &&
+                playerY < bugY + CONFIG.BUG_HEIGHT;
+
+            if (overlapsX && overlapsY) {
                 handleBugCollision(bug);
                 return;
             }
@@ -376,7 +405,7 @@
         // 5. Obstacles "Bug" (rectangles rouges)
         drawBugs();
 
-        // 6. Personnage (rectangle cyan) sur la courbe réelle
+        // 6. Personnage (rectangle vert) sur la courbe réelle
         drawPlayer();
     }
 
@@ -485,14 +514,14 @@
             if (bug.resolved) continue;
 
             const bx = timeToX(bug.time) - CONFIG.BUG_WIDTH / 2;
-            const by = pointsToY(remainingPoints) - CONFIG.BUG_HEIGHT;
+            const by = pointsToY(bug.targetPoints) - CONFIG.BUG_HEIGHT;
 
-            // Rectangle rouge représentant le bug
-            ctx.fillStyle = '#ef4444';
+            // Rectangle rouge représentant le bug (légèrement estompé une fois esquivé)
+            ctx.fillStyle = bug.cleared ? 'rgba(239, 68, 68, 0.35)' : '#ef4444';
             ctx.fillRect(bx, by, CONFIG.BUG_WIDTH, CONFIG.BUG_HEIGHT);
 
             // Étiquette "BUG" au-dessus de l'obstacle
-            ctx.fillStyle = '#fca5a5';
+            ctx.fillStyle = bug.cleared ? 'rgba(252, 165, 165, 0.4)' : '#fca5a5';
             ctx.font = 'bold 10px system-ui, sans-serif';
             ctx.textAlign = 'center';
             ctx.fillText('BUG', bx + CONFIG.BUG_WIDTH / 2, by - 5);
