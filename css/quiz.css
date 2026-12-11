@@ -1,0 +1,116 @@
+.br-quiz-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    overflow-y: auto;
+    background: rgba(2, 6, 23, 0.78);
+}
+
+.br-quiz-dialog {
+    width: min(100%, 620px);
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+    padding: clamp(1.5rem, 5vw, 2.5rem);
+    color: #e8edf7;
+    background: #17213a;
+    border: 1px solid #334155;
+    border-radius: 16px;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+}
+
+.br-quiz-title {
+    margin-bottom: 0.75rem;
+    color: #facc15;
+    font-size: clamp(1.5rem, 5vw, 2rem);
+    line-height: 1.2;
+}
+
+.br-quiz-question {
+    margin-bottom: 1.25rem;
+    color: #f8fafc;
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+.br-quiz-choices {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.br-quiz-choice,
+.br-quiz-continue {
+    width: 100%;
+    min-height: 3.25rem;
+    padding: 0.8rem 1rem;
+    border: 1px solid #475569;
+    border-radius: 10px;
+    color: #f8fafc;
+    font: inherit;
+    font-size: 1rem;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.br-quiz-choice {
+    background: #1e293b;
+}
+
+.br-quiz-choice:not(:disabled):hover {
+    background: #293750;
+    border-color: #94a3b8;
+}
+
+.br-quiz-choice:active:not(:disabled),
+.br-quiz-continue:active {
+    transform: scale(0.99);
+}
+
+.br-quiz-choice:disabled {
+    cursor: default;
+    opacity: 1;
+}
+
+.br-quiz-choice.is-correct {
+    color: #052e16;
+    background: #4ade80;
+    border-color: #4ade80;
+}
+
+.br-quiz-choice.is-incorrect {
+    color: #450a0a;
+    background: #f87171;
+    border-color: #f87171;
+}
+
+.br-quiz-explanation {
+    margin-top: 1rem;
+    padding: 0.9rem 1rem;
+    color: #cbd5e1;
+    background: #0f172a;
+    border-left: 4px solid #38bdf8;
+    border-radius: 6px;
+}
+
+.br-quiz-continue {
+    margin-top: 1rem;
+    color: #1a1400;
+    text-align: center;
+    background: #facc15;
+    border-color: #facc15;
+}
+
+.br-quiz-continue:hover {
+    filter: brightness(1.08);
+}
+
+.br-quiz-choice:focus-visible,
+.br-quiz-continue:focus-visible {
+    outline: 3px solid #38bdf8;
+    outline-offset: 3px;
+}
