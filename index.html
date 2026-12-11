@@ -1,1 +1,56 @@
-TP agilite test déploiement
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Burndown Runner</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/game.css">
+  <link rel="stylesheet" href="css/quiz.css">
+</head>
+<body>
+  <main class="app">
+
+    <!-- Écran 1 : accueil (US-01) -->
+    <section id="screen-home" class="screen is-active" aria-labelledby="home-title">
+      <div class="card card--center">
+        <p class="eyebrow">Jeu de révision · gestion de projet agile</p>
+        <h1 id="home-title" class="title">Burndown Runner</h1>
+        <p class="lede">Fais descendre la courbe jusqu'à zéro avant la fin du sprint</p>
+        <button id="btn-start" class="btn btn--primary" type="button">Démarrer</button>
+        <p class="hint"><kbd>Espace</kbd> pour sauter</p>
+      </div>
+    </section>
+
+    <!-- Écran 2 : jeu (le moteur crée son canvas dans #game-root) -->
+    <section id="screen-game" class="screen" aria-label="Partie en cours">
+      <div id="game-root"></div>
+    </section>
+
+    <!-- Écran 3 : fin de partie (US-04 affichage, US-05) -->
+    <section id="screen-end" class="screen" aria-labelledby="end-title">
+      <div class="card card--center">
+        <p class="eyebrow">Fin du sprint</p>
+        <h2 id="end-title" class="title title--end">Sprint réussi</h2>
+        <div class="stats">
+          <div class="stat">
+            <span class="stat__label">Points restants</span>
+            <span id="end-remaining" class="stat__value">0</span>
+          </div>
+          <div class="stat">
+            <span class="stat__label">Bonnes réponses</span>
+            <span id="end-score" class="stat__value">0 / 0</span>
+          </div>
+        </div>
+        <button id="btn-replay" class="btn btn--primary" type="button">Rejouer</button>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="js/questions.js"></script>
+  <script src="js/quiz.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/screens.js"></script>
+</body>
+</html>
