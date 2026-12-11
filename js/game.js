@@ -31,8 +31,8 @@
         // Gestion des obstacles ("Bugs")
         BUG_WIDTH: 18,
         BUG_HEIGHT: 18,
-        BUG_SPAWN_MIN: 5.5,          // Délai min entre deux bugs (secondes)
-        BUG_SPAWN_MAX: 8.5,          // Délai max entre deux bugs (secondes)
+        BUG_SPAWN_MIN: 1.0,          // Délai min avant le bug suivant, après réponse/esquive (secondes)
+        BUG_SPAWN_MAX: 2.5,          // Délai max avant le bug suivant, après réponse/esquive (secondes)
         BUG_LOOKAHEAD_SEC: 6.5       // Anticipation temporelle devant le joueur (secondes)
     };
 
@@ -65,7 +65,7 @@
 
     // Obstacles actifs sur la trajectoire
     let bugs = [];
-    let nextBugTime = 0;
+    let nextBugTime = null;                     // null = aucun bug planifié (un bug est en attente)
 
     // =========================================================================
     // INITIALISATION DU DOM ET DES ÉCOUTEURS
@@ -163,7 +163,17 @@
     // =========================================================================
 
     /**
+     * Indique si un bug est encore « en jeu » : affiché, ni esquivé ni répondu.
+     */
+    function hasPendingBug() {
+        return bugs.some(function (b) {
+            return !b.resolved && !b.cleared;
+        });
+    }
+
+    /**
      * Planifie l'apparition du prochain bug devant le joueur.
+     * N'est appelée qu'une fois le bug précédent esquivé ou sa question répondue.
      */
     function scheduleNextBug() {
         const delay =
@@ -179,12 +189,8 @@
     function spawnBug() {
         const targetTime = elapsedTime + CONFIG.BUG_LOOKAHEAD_SEC;
         if (targetTime >= CONFIG.SPRINT_DURATION - 2) return;
-
-        // Évite d'empiler un bug trop proche d'un bug existant
-        const hasNearbyBug = bugs.some(function (b) {
-            return !b.resolved && Math.abs(b.time - targetTime) < 3.0;
-        });
-        if (hasNearbyBug) return;
+        // Un seul bug à la fois : le suivant attend la résolution du précédent
+        if (hasPendingBug()) return;
 
         const naturalBurnRate = CONFIG.INITIAL_POINTS / CONFIG.SPRINT_DURATION;
         const expectedPointsAtBug = Math.max(
@@ -237,12 +243,20 @@
                 return;
             }
 
+            // La question est répondue : le bug suivant peut maintenant être planifié
+            scheduleNextBug();
             resume();
         };
 
         // Appel au module Quiz du collègue ou fallback autonome
         if (window.BR.quiz && typeof window.BR.quiz.ask === 'function') {
-            window.BR.quiz.ask(onQuizAnswered);
+            try {
+                window.BR.quiz.ask(onQuizAnswered);
+            } catch (error) {
+                // Évite de bloquer la partie en pause si le quiz échoue
+                console.error('[Burndown Runner] Erreur du quiz :', error);
+                onQuizAnswered({ correct: false, notion: 'Quiz indisponible' });
+            }
         } else {
             // Simulation autonome si BR.quiz n'est pas encore chargé
             setTimeout(function () {
@@ -286,10 +300,10 @@
             }
         }
 
-        // 3. Apparition des obstacles "bug"
-        if (elapsedTime >= nextBugTime) {
+        // 3. Apparition des obstacles "bug" (seulement si aucun bug n'est en attente)
+        if (nextBugTime !== null && elapsedTime >= nextBugTime && !hasPendingBug()) {
+            nextBugTime = null;
             spawnBug();
-            scheduleNextBug();
         }
 
         // 4. Détection de collision entre le joueur et les bugs actifs
@@ -306,6 +320,7 @@
             // Le joueur a passé l'obstacle sans toucher
             if (playerX > bugX + CONFIG.BUG_WIDTH) {
                 bug.cleared = true;
+                scheduleNextBug(); // Bug esquivé : pas de question, on prépare le suivant
                 continue;
             }
 
