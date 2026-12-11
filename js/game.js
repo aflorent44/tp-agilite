@@ -24,8 +24,8 @@
         // Physique du saut du personnage
         PLAYER_WIDTH: 24,
         PLAYER_HEIGHT: 24,
-        JUMP_FORCE: -440,            // Impulsion verticale (pixels/sec)
-        GRAVITY: 1350,               // Gravité (pixels/sec²)
+        JUMP_FORCE: -620,            // Impulsion verticale (pixels/sec) — plus négatif = saut plus haut
+        GRAVITY: 1450,               // Gravité (pixels/sec²)
 
         // Gestion des obstacles ("Bugs")
         BUG_WIDTH: 24,
@@ -180,6 +180,7 @@
 
         bugs.push({
             time: targetTime,
+            pointsAtSpawn: remainingPoints,
             resolved: false
         });
     }
@@ -278,9 +279,9 @@
             const bug = bugs[i];
             if (bug.resolved) continue;
 
-            // Le bug est posé sur la courbe réelle à sa coordonnée temporelle
+            // Le bug reste ancré à sa position d'apparition sur le graphique
             const bugX = timeToX(bug.time) - CONFIG.BUG_WIDTH / 2;
-            const bugY = pointsToY(remainingPoints) - CONFIG.BUG_HEIGHT;
+            const bugY = pointsToY(bug.pointsAtSpawn) - CONFIG.BUG_HEIGHT;
 
             const isColliding =
                 playerX < bugX + CONFIG.BUG_WIDTH &&
@@ -376,7 +377,7 @@
         // 5. Obstacles "Bug" (rectangles rouges)
         drawBugs();
 
-        // 6. Personnage (rectangle cyan) sur la courbe réelle
+        // 6. Personnage (rectangle vert) sur la courbe réelle
         drawPlayer();
     }
 
@@ -485,7 +486,7 @@
             if (bug.resolved) continue;
 
             const bx = timeToX(bug.time) - CONFIG.BUG_WIDTH / 2;
-            const by = pointsToY(remainingPoints) - CONFIG.BUG_HEIGHT;
+            const by = pointsToY(bug.pointsAtSpawn) - CONFIG.BUG_HEIGHT;
 
             // Rectangle rouge représentant le bug
             ctx.fillStyle = '#ef4444';
