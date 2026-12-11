@@ -16,15 +16,42 @@
       <div class="card card--center">
         <p class="eyebrow">Jeu de révision · gestion de projet agile</p>
         <h1 id="home-title" class="title">Burndown Runner</h1>
+        <svg class="hero-chart" viewBox="0 0 320 120" aria-hidden="true">
+          <defs>
+            <linearGradient id="hc-fill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#22d3ee" stop-opacity="0.35"/>
+              <stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <line class="hero-chart__grid" x1="10" y1="35" x2="310" y2="35"/>
+          <line class="hero-chart__grid" x1="10" y1="60" x2="310" y2="60"/>
+          <line class="hero-chart__grid" x1="10" y1="85" x2="310" y2="85"/>
+          <line class="hero-chart__grid" x1="10" y1="110" x2="310" y2="110"/>
+          <line class="hero-chart__ideal" x1="10" y1="12" x2="310" y2="110"/>
+          <path class="hero-chart__area" d="M10 12 L60 30 L95 27 L130 50 L168 58 L172 42 L210 56 L245 80 L282 97 L310 110 L10 110 Z"/>
+          <path id="hc-path" class="hero-chart__line" d="M10 12 L60 30 L95 27 L130 50 L168 58 L172 42 L210 56 L245 80 L282 97 L310 110"/>
+          <rect class="hero-chart__bug" x="226" y="54" width="10" height="10" rx="5"/>
+          <rect class="hero-chart__runner" x="-6" y="-13" width="12" height="12" rx="3">
+            <animateMotion dur="5s" repeatCount="indefinite" begin="1.6s">
+              <mpath href="#hc-path"/>
+            </animateMotion>
+          </rect>
+        </svg>
         <p class="lede">Fais descendre la courbe jusqu'à zéro avant la fin du sprint</p>
         <button id="btn-start" class="btn btn--primary" type="button">Démarrer</button>
-        <p class="hint"><kbd>Espace</kbd> pour sauter</p>
+        <p class="hint"><kbd>Espace</kbd> ou clic pour sauter par-dessus les bugs</p>
       </div>
     </section>
 
     <!-- Écran 2 : jeu (le moteur crée son canvas dans #game-root) -->
     <section id="screen-game" class="screen" aria-label="Partie en cours">
       <div id="game-root"></div>
+      <p class="game-legend">
+        <span><i class="legend-swatch legend-swatch--real"></i>Courbe réelle</span>
+        <span><i class="legend-swatch legend-swatch--ideal"></i>Courbe idéale</span>
+        <span><i class="legend-swatch legend-swatch--bug"></i>Bug = question</span>
+        <span><kbd>Espace</kbd> sauter</span>
+      </p>
     </section>
 
     <!-- Écran 3 : fin de partie (US-04 affichage, US-05) -->

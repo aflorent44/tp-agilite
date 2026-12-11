@@ -1,32 +1,79 @@
 /* Conteneur principal injecté dans #screen-game */
 #game-root {
+    position: relative;
     display: flex;
     justify-content: center;
     align-items: center;
     width: 100%;
-    height: 100%;
-    min-height: 450px;
-    padding: 1rem;
-    box-sizing: border-box;
-    background-color: #0f172a;
+    padding: 6px;
+    border-radius: 22px;
+    background: linear-gradient(140deg, rgba(34, 211, 238, 0.55), rgba(139, 92, 246, 0.25) 40%, rgba(251, 113, 133, 0.45));
+    box-shadow:
+        0 0 60px rgba(139, 92, 246, 0.25),
+        0 30px 80px rgba(0, 0, 0, 0.6);
 }
 
 /* Canvas de rendu du Burndown Chart */
 .br-canvas {
     display: block;
     width: 100%;
-    max-width: 900px;
+    max-width: 960px;
     height: auto;
-    aspect-ratio: 16 / 9;
-    background-color: #1e293b;
-    border: 2px solid #334155;
-    border-radius: 0.75rem;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+    aspect-ratio: 900 / 500;
+    background-color: #050816;
+    border-radius: 17px;
     cursor: pointer;
     user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
 }
 
 .br-canvas:focus {
-    outline: 2px solid #38bdf8;
-    outline-offset: 2px;
+    outline: none;
+}
+
+.br-canvas:focus-visible {
+    outline: 2px solid #22d3ee;
+    outline-offset: 4px;
+}
+
+/* Légende des commandes sous la zone de jeu */
+.game-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 22px;
+    margin-top: 16px;
+    color: #94a3b8;
+    font-size: 0.85rem;
+}
+
+.game-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.legend-swatch {
+    display: inline-block;
+    width: 18px;
+    height: 3px;
+    border-radius: 2px;
+}
+
+.legend-swatch--real {
+    background: #22d3ee;
+    box-shadow: 0 0 8px #22d3ee;
+}
+
+.legend-swatch--ideal {
+    background: repeating-linear-gradient(90deg, #a78bfa 0 4px, transparent 4px 7px);
+}
+
+.legend-swatch--bug {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #fb7185;
+    box-shadow: 0 0 8px #fb7185;
 }
