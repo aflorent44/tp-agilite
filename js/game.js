@@ -26,7 +26,7 @@
         PLAYER_HEIGHT: 24,
         JUMP_FORCE: -500,            // Impulsion verticale (pixels/sec)
         GRAVITY: 1150,               // Gravité (pixels/sec²)
-        JUMP_EXTRA_TIME_PER_SEC: 3, // Secondes de sprint avancées en plus par seconde en l'air
+        JUMP_EXTRA_TIME_PER_SEC: 3.2, // Secondes de sprint avancées en plus par seconde en l'air
 
         // Gestion des obstacles ("Bugs")
         BUG_WIDTH: 18,
