@@ -31,8 +31,9 @@
         // Gestion des obstacles ("Bugs")
         BUG_WIDTH: 18,
         BUG_HEIGHT: 18,
-        BUG_SPAWN_MIN: 3.5,          // Délai min entre deux bugs (secondes)
-        BUG_SPAWN_MAX: 6.5           // Délai max entre deux bugs (secondes)
+        BUG_SPAWN_MIN: 5.5,          // Délai min entre deux bugs (secondes)
+        BUG_SPAWN_MAX: 8.5,          // Délai max entre deux bugs (secondes)
+        BUG_LOOKAHEAD_SEC: 6.5       // Anticipation temporelle devant le joueur (secondes)
     };
 
     // =========================================================================
@@ -172,16 +173,28 @@
     }
 
     /**
-     * Fait apparaître un bug un peu plus loin sur la ligne temporelle du sprint.
+     * Fait apparaître un bug plus loin sur la ligne temporelle du sprint,
+     * calé sur la hauteur estimée de la courbe lors du passage du joueur.
      */
     function spawnBug() {
-        // Le bug apparaît ~4.5 secondes devant la position temporelle actuelle du joueur
-        const targetTime = elapsedTime + 4.5;
-        if (targetTime >= CONFIG.SPRINT_DURATION - 1.5) return;
+        const targetTime = elapsedTime + CONFIG.BUG_LOOKAHEAD_SEC;
+        if (targetTime >= CONFIG.SPRINT_DURATION - 2) return;
+
+        // Évite d'empiler un bug trop proche d'un bug existant
+        const hasNearbyBug = bugs.some(function (b) {
+            return !b.resolved && Math.abs(b.time - targetTime) < 3.0;
+        });
+        if (hasNearbyBug) return;
+
+        const naturalBurnRate = CONFIG.INITIAL_POINTS / CONFIG.SPRINT_DURATION;
+        const expectedPointsAtBug = Math.max(
+            0,
+            remainingPoints - naturalBurnRate * (targetTime - elapsedTime)
+        );
 
         bugs.push({
             time: targetTime,
-            pointsAtSpawn: remainingPoints,
+            targetPoints: expectedPointsAtBug,
             resolved: false,
             cleared: false
         });
@@ -288,7 +301,7 @@
             if (bug.resolved || bug.cleared) continue;
 
             const bugX = timeToX(bug.time) - CONFIG.BUG_WIDTH / 2;
-            const bugY = pointsToY(bug.pointsAtSpawn) - CONFIG.BUG_HEIGHT;
+            const bugY = pointsToY(bug.targetPoints) - CONFIG.BUG_HEIGHT;
 
             // Le joueur a passé l'obstacle sans toucher
             if (playerX > bugX + CONFIG.BUG_WIDTH) {
@@ -501,7 +514,7 @@
             if (bug.resolved) continue;
 
             const bx = timeToX(bug.time) - CONFIG.BUG_WIDTH / 2;
-            const by = pointsToY(bug.pointsAtSpawn) - CONFIG.BUG_HEIGHT;
+            const by = pointsToY(bug.targetPoints) - CONFIG.BUG_HEIGHT;
 
             // Rectangle rouge représentant le bug (légèrement estompé une fois esquivé)
             ctx.fillStyle = bug.cleared ? 'rgba(239, 68, 68, 0.35)' : '#ef4444';
